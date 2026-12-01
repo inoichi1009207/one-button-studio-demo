@@ -1,0 +1,540 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One Button Studio · Sequence Composer</title>
+<style>
+:root{color-scheme:dark;--bg:#172120;--panel:#202e2a;--ink:#f7f1df;--muted:#bccac2;--border:#52645b;--accent:#def493;--error:#ffb8a5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}button,input,select{font:inherit}main{max-width:1170px;margin:auto;padding:clamp(16px,4vw,52px)}header{margin-bottom:24px}h1,h2,h3,p{margin:0}h1{font:clamp(42px,7vw,86px)/1 Georgia,serif;letter-spacing:-.055em;margin:.16em 0}.kicker,.small,.order-label{font:700 12px/1.4 ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}.lead,.help{color:var(--muted)}.layout{display:grid;grid-template-columns:minmax(275px,1fr) minmax(0,1.26fr);gap:16px;align-items:start}.pane{padding:clamp(14px,2.8vw,24px);border:1px solid var(--border);border-radius:15px;background:var(--panel);min-width:0}.stack{display:grid;gap:14px}.heading,.group,.row-title{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.heading{justify-content:space-between}.row-title{min-width:0}.grow{flex:1;min-width:0;text-align:left}.row-rule{display:block;font-size:12px;color:var(--muted);font-weight:500}.group>*{flex:0 1 auto}button,input,select{border:1px solid var(--border);border-radius:8px;background:#14201b;color:var(--ink);padding:9px 12px;min-height:44px}button{cursor:pointer;font-weight:650}button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.5;cursor:default}button.primary{background:var(--accent);color:#15230a;border-color:var(--accent)}:focus-visible{outline:3px solid #ffd570;outline-offset:4px}label{display:grid;gap:4px;min-width:0}input,select{width:100%;min-width:0}.route-map{gap:5px}.route-map li{display:block;font-size:.88rem}.route-map li span{display:block;padding-left:12px}.route-map [data-broken=true]{color:var(--error);font-weight:700}.route-map .route-stage{padding:0;color:var(--ink);font-weight:700}.timing{display:grid;gap:5px}.timing-track{height:12px;border:1px solid var(--border);border-radius:20px;position:relative;background:#14201b;overflow:hidden}.timing-band{position:absolute;top:0;bottom:0;background:var(--accent)}.timing-mark{position:absolute;top:0;bottom:0;width:2px;background:#15230a}.timing-label{font:13px/1.4 ui-monospace,monospace;color:var(--muted)}.settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.wide{grid-column:1/-1}ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}li{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:5px}li button{padding:8px;min-width:44px;overflow-wrap:anywhere}li [aria-pressed=true]{background:#354639;border-color:var(--accent)}.card{padding:12px;border:1px solid var(--border);border-radius:10px}.status{min-height:1.5em;color:var(--muted)}.status[data-error=true]{color:var(--error)}iframe{width:100%;height:clamp(470px,62vh,670px);display:block;background:#f7f1df;border:0;border-radius:9px}.empty{border:1px dashed var(--border);padding:20px;border-radius:9px;color:var(--muted)}[hidden]{display:none!important}@media(max-width:770px){.layout{grid-template-columns:1fr}iframe{height:570px}}@media(max-width:370px){.settings{grid-template-columns:1fr}li{grid-template-columns:minmax(0,1fr) repeat(3,44px)}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+<main>
+<header><div class="kicker">One Button Studio / Composer</div><h1>Build the next stage.</h1><p class="lead">Tap on a cue, or hold and release in a band. Give hits and misses different routes, then play the story or export it as one HTML file.</p></header>
+<div class="layout">
+<section class="pane stack" aria-labelledby="compose-title">
+<div class="heading"><div><span class="small">01 / Compose</span><h2 id="compose-title">Stage sequence</h2></div></div>
+<div class="group"><button id="blank" type="button">Start from blank</button><label><span class="small">Example</span><select id="example"><option value="">Choose an example…</option></select></label></div>
+<label>Game title<input id="title" maxlength="72" autocomplete="off"></label>
+<div class="heading"><p class="order-label">Play order</p><button type="button" id="add">Add stage</button></div>
+<ol id="stages" aria-label="Stages in play order"></ol>
+<details open><summary id="map-summary">Story map</summary><ol id="story-map" class="route-map" aria-label="Hit and miss routes by stage"></ol></details>
+<p id="route-problem" class="status" data-error="true" role="status"></p>
+<div class="empty" id="empty">Add a stage, then choose its input rule. Tap scores when you press on the cue. Hold + release scores when you let go in the band.</div>
+<div class="group"><button id="save" type="button">Save editable recipe</button><button id="open" type="button">Open recipe</button><input type="file" id="recipe-file" accept=".json,application/json" hidden></div>
+<p class="help" id="draft-status">Save editable recipe to keep a JSON backup.</p>
+<div id="stage-settings" class="card settings" hidden><h3 class="wide" id="stage-heading">Stage settings</h3><div class="settings wide" id="fields"></div></div>
+</section>
+<section class="pane stack" aria-labelledby="preview-title">
+<div class="heading"><div><span class="small">02 / Play &amp; share</span><h2 id="preview-title">Sequence preview</h2></div></div>
+<div class="group"><button class="primary" id="preview" type="button">Play sequence</button><button id="export" type="button">Export offline HTML</button></div>
+<p id="prompt" class="help">Select Start in the player. A tap scores on press; a charge scores on release. Use Space, Enter, mouse, or touch.</p>
+<p class="status" id="status" role="status" aria-live="polite"></p>
+<div class="empty" id="no-preview">Your game opens here, in play order.</div>
+<iframe id="player" title="Playable sequence preview" sandbox="allow-scripts" hidden></iframe>
+</section>
+</div></main>
+<script>(function(root){
+  'use strict';
+  function factory(){
+    const limits=Object.freeze({stages:12,cueMin:300,cueMax:3000,windowMin:40,windowMax:450,titleMax:72,chargeTimeout:10000});
+    function validate(raw){
+      function name(v){
+        if(typeof v!=='string'||!v.trim()||v.trim().length>limits.titleMax)throw Error('Use a title of 1–72 characters.');
+        return v.trim();
+      }
+      const integer=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi;
+      if(!raw||typeof raw!=='object'||!Array.isArray(raw.stages)||raw.stages.length<1||raw.stages.length>limits.stages)
+        throw Error('Use 1–12 stages.');
+      const stages=raw.stages.map(r=>{
+        if(!r||!['tap','charge'].includes(r.kind))throw Error('Select TAP or CHARGE.');
+        if(!integer(r.cue,limits.cueMin,limits.cueMax)||!integer(r.window,limits.windowMin,limits.windowMax)||r.window>=r.cue)
+          throw Error('Cue 300–3000ms, window 40–450ms and smaller than cue.');
+        return {kind:r.kind,title:name(r.title),cue:r.cue,window:r.window};
+      });
+      const branching=raw.stages.some(r=>['id','onHit','onMiss'].some(k=>Object.hasOwn(r,k)));
+      if(branching){
+        const order=new Map();
+        raw.stages.forEach((r,i)=>{
+          const id=Object.hasOwn(r,'id')?r.id:'s'+(i+1);
+          if(typeof id!=='string'||!/^[A-Za-z][A-Za-z0-9_-]{0,39}$/.test(id))throw Error('Use a stable stage ID of 1–40 letters, digits, underscores or hyphens, starting with a letter.');
+          if(order.has(id))throw Error('Duplicate stage ID: '+id);
+          order.set(id,i);stages[i].id=id;
+        });
+        raw.stages.forEach((r,i)=>{
+          for(const key of ['onHit','onMiss']){
+            if(!Object.hasOwn(r,key))continue;
+            const route=r[key];
+            if(!route||typeof route!=='object'||Array.isArray(route))throw Error('Invalid '+key+' route in '+stages[i].id+'.');
+            const fields=Object.keys(route),exact=(...expected)=>fields.length===expected.length&&expected.every(k=>Object.hasOwn(route,k));
+            if(route.type==='next'&&exact('type')) stages[i][key]={type:'next'};
+            else if(route.type==='end'&&exact('type','label'))stages[i][key]={type:'end',label:name(route.label)};
+            else if(route.type==='stage'&&exact('type','id')){
+              if(!order.has(route.id))throw Error('Missing route destination: '+String(route.id));
+              if(order.get(route.id)<=i)throw Error('Routes must target a later stage: '+route.id);
+              stages[i][key]={type:'stage',id:route.id};
+            }else throw Error('Invalid '+key+' route in '+stages[i].id+'.');
+          }
+        });
+      }
+      return {title:name(raw.title),stages};
+    }
+    function create(raw){
+      const recipe=validate(raw);
+      const ids=recipe.stages.map((s,i)=>s.id??'s'+(i+1));
+      const positions=new Map(ids.map((id,i)=>[id,i]));
+      const branch=recipe.stages[0].id!==undefined;
+      let status='ready',index=0,stageStart=null,lastTime=-Infinity,held=null,results=[],path=[],ending=null;
+      const stage=()=>recipe.stages[index]??null;
+      const state=()=>({
+        status,index,stage:stage()?{...stage(),...Object.fromEntries(['onHit','onMiss'].filter(k=>stage()[k]).map(k=>[k,{...stage()[k]}]))}:null,stageStart,
+        heldSince:held?.index===index&&stage()?.kind==='charge'?held.time:null,
+        last:results.length?{...results[results.length-1]}:null,results:results.map(x=>({...x})),
+        path:[...path],ending,
+        score:results.reduce((a,r)=>a+Number(r.success),0)
+      });
+      function time(now){
+        if(!Number.isFinite(now))throw Error('A finite monotonic timestamp is required.');
+        if(now<lastTime)throw Error('Timestamp moved backwards.');
+        lastTime=now;
+      }
+      function advance(now,measured,reason){
+        const s=stage(),delta=measured===null?null:measured-s.cue;
+        const success=delta!==null&&Math.abs(delta)<=s.window;
+        results.push({index,kind:s.kind,measured,delta,reason,success,...(branch?{stageId:ids[index]}:{})});
+        const route=s[success?'onHit':'onMiss'];
+        if(route?.type==='end'){ending=route.label;index=recipe.stages.length;}
+        else if(route?.type==='stage')index=positions.get(route.id);
+        else index++;
+        if(!stage())status='finished';
+        else path.push(ids[index]);
+        stageStart=stage()?now:null;
+      }
+      function expire(now){
+        while(status==='playing'){
+          const s=stage(),end=stageStart+(s.kind==='tap'?s.cue+s.window:limits.chargeTimeout);
+          if(now<=end)break;
+          advance(end,null,'timeout');
+        }
+      }
+      function start(now){
+        if(!Number.isFinite(now))throw Error('A finite monotonic timestamp is required.');
+        status='playing';index=0;stageStart=now;lastTime=now;held=null;results=[];path=[ids[0]];ending=null;
+        return state();
+      }
+      function step(now){time(now);expire(now);return state();}
+      function down(owner,now){
+        time(now);expire(now);
+        if(status!=='playing'||held!==null||typeof owner!=='string'||!owner)return state();
+        held={owner,index,time:now};
+        if(stage().kind==='tap')advance(now,now-stageStart,'down');
+        return state();
+      }
+      function up(owner,now){
+        time(now);expire(now);
+        if(!held||held.owner!==owner)return state();
+        const h=held;held=null;
+        if(status==='playing'&&h.index===index&&stage().kind==='charge')
+          advance(now,now-h.time,'release');
+        return state();
+      }
+      function cancel(owner,now){
+        time(now);expire(now);
+        if(held&&held.owner===owner)held=null;
+        return state();
+      }
+      return {start,step,down,up,cancel,state};
+    }
+    function bind(target,engine,onState=()=>{}){
+      const doc=target.ownerDocument,win=doc.defaultView;
+      const keys=new Set(),pointers=new Set(),off=[];
+      const emit=(method,id)=>onState(engine[method](id,win.performance.now()));
+      const listen=(node,type,fn)=>{node.addEventListener(type,fn);off.push(()=>node.removeEventListener(type,fn));};
+      const key=e=>e.code==='Space'||e.code==='Enter';
+      listen(target,'keydown',e=>{
+        if(!key(e)||e.isComposing)return;
+        e.preventDefault();
+        if(e.repeat||keys.has(e.code))return;
+        keys.add(e.code);emit('down','key:'+e.code);
+      });
+      listen(win,'keyup',e=>{
+        if(!keys.delete(e.code))return;
+        e.preventDefault();emit('up','key:'+e.code);
+      });
+      listen(target,'pointerdown',e=>{
+        if(e.button!==0||pointers.has(e.pointerId))return;
+        e.preventDefault();
+        target.focus?.({preventScroll:true});
+        pointers.add(e.pointerId);
+        try{target.setPointerCapture?.(e.pointerId);}catch{}
+        emit('down','pointer:'+e.pointerId);
+      });
+      const finish=(e,method)=>{
+        if(pointers.delete(e.pointerId))emit(method,'pointer:'+e.pointerId);
+      };
+      listen(win,'pointerup',e=>finish(e,'up'));
+      listen(win,'pointercancel',e=>finish(e,'cancel'));
+      listen(target,'lostpointercapture',e=>finish(e,'cancel'));
+      function cancelAll(){
+        for(const k of keys)emit('cancel','key:'+k);
+        for(const p of pointers)emit('cancel','pointer:'+p);
+        keys.clear();pointers.clear();
+      }
+      listen(win,'blur',cancelAll);
+      listen(doc,'visibilitychange',()=>{if(doc.hidden)cancelAll();});
+      return ()=>{cancelAll();for(const f of off)f();};
+    }
+    function exportHTML(input){
+      const recipe=validate(input);
+      const data=JSON.stringify(recipe).replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026');
+      return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>One Button Studio</title>'+
+        '<style>:root{color-scheme:dark;--bg:#172120;--panel:#202e2a;--ink:#f7f1df;--muted:#bccac2;--border:#52645b;--accent:#def493;--error:#ffb8a5}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}main{max-width:46rem;margin:auto;padding:clamp(14px,4vw,40px)}h1,h2,p{margin:0}h1{font:clamp(2rem,6vw,3.55rem)/1.08 Georgia,serif;letter-spacing:-.045em;overflow-wrap:anywhere;margin:.25rem 0 .8rem}.micro,#rule,#meter{font:750 .78rem/1.35 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}.panel{display:grid;gap:.65rem;padding:clamp(12px,3vw,23px);border:1px solid var(--border);border-radius:16px;background:var(--panel);min-width:0}button{font:inherit;border:1px solid var(--border);border-radius:9px;cursor:pointer}button:focus-visible{outline:3px solid #ffd570;outline-offset:4px}#start{justify-self:start;background:var(--accent);color:#15230a;padding:.48rem 1rem;font-weight:720;min-height:44px}#pad{display:grid;justify-items:center;align-content:center;gap:.6rem;touch-action:none;width:100%;min-height:clamp(6.5rem,20vh,9rem);padding:.65rem;background:#14201b;color:var(--ink);font-weight:750}#pad.hit{border-color:var(--accent)}#lamp{height:1.85rem;width:1.85rem;border:2px solid #9caea2;border-radius:50%;background:#384943}#pad.hit #lamp{background:var(--accent);border-color:var(--accent)}#charge-track{position:relative;height:1rem;border:1px solid var(--border);border-radius:6px;overflow:hidden;background:#14201b}#progress{display:block;appearance:none;width:100%;height:100%;border:0;background:transparent;accent-color:var(--ink)}#progress::-webkit-progress-bar{background:transparent}#progress::-webkit-progress-value{background:var(--ink)}#progress::-moz-progress-bar{background:var(--ink)}#band{position:absolute;top:0;bottom:0;border-inline:2px solid var(--accent);background:#def49355;pointer-events:none}#window-text,#instruction,#result{color:var(--muted);overflow-wrap:anywhere}#result{min-height:1.45em}#result[data-outcome=miss]{color:var(--error)}#result[data-outcome=hit]{color:var(--accent)}#breakdown{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}#breakdown p{padding:.5rem;border:1px solid var(--border);border-radius:7px;overflow-wrap:anywhere}[hidden]{display:none!important}@media(max-width:330px){#breakdown{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}</style>'+
+        '<main><p class="micro">One Button Studio / Player</p><h1 id="title"></h1><section class="panel" aria-label="Game"><p id="meter" aria-live="polite"></p><p id="rule"></p><p id="instruction">Press Start to play.</p><button type="button" id="start">Start game</button><button type="button" id="pad" aria-label="Action, Space or Enter"><span id="lamp" aria-hidden="true"></span><span id="pad-label">Action</span></button><div id="charge-track" hidden><progress id="progress" aria-label="Hold duration"></progress><span id="band" aria-hidden="true"></span></div><p id="window-text" hidden></p><p id="result" aria-live="polite">Your last action will appear here.</p><section id="breakdown" aria-label="Result by rule" hidden><p id="tap-score"></p><p id="charge-score"></p></section></section></main>'+
+        '<script>(function(){const E=('+factory.toString()+')(),recipe='+data+';('+player.toString()+')(E,recipe);})();<'+ '/script></html>';
+    }
+    function player(E,recipe){
+      const $=id=>document.getElementById(id),engine=E.create(recipe),pad=$('pad');
+      function text(el,value){if(el.textContent!==value)el.textContent=value;}
+      text($('title'),recipe.title);
+      function render(s,now){
+        const playable=s.status==='playing',finished=s.status==='finished';
+        text($('meter'),finished?'Finished · '+s.score+'/'+s.results.length:
+           'Stage '+(s.index+1)+'/'+recipe.stages.length+' · '+s.score+' scored');
+        text($('start'),finished?'Replay game':playable?'Restart game':'Start game');
+        $('breakdown').hidden=!finished;
+        if(finished){
+          for(const kind of ['tap','charge']){
+            const rows=s.results.filter(x=>x.kind===kind);
+            text($(kind+'-score'),(kind==='tap'?'TAP':'CHARGE')+' · '+(rows.length?rows.filter(r=>r.success).length+'/'+rows.length:'Not used'));
+          }
+        }
+        if(s.last){
+          const r=s.last,prev=recipe.stages[r.index];
+          const label=r.measured===null?'No action before timeout':(r.kind==='tap'?'Tapped at ':'Released after ')+Math.round(r.measured)+' ms';
+          const verdict=r.success?'Hit':r.delta===null?'Miss':r.delta<0?'Too early':'Too late';
+          text($('result'),verdict+' · '+label+' · target '+prev.cue+' ms ± '+prev.window+' ms');
+          $('result').dataset.outcome=r.success?'hit':'miss';
+        }
+        const a=s.stage,charge=playable&&a.kind==='charge';
+        $('charge-track').hidden=!charge;$('window-text').hidden=!charge;$('lamp').hidden=charge;
+        if(!playable){
+          pad.classList.remove('hit');text($('pad-label'),'Action');text($('rule'),finished?(s.ending??'Sequence complete'):'Ready');
+          text($('instruction'),finished?(recipe.stages[0].id?'Route: '+s.results.map(r=>recipe.stages[r.index].title).join(' → '):'Replay to try another timing.'):'Start, then use the action pad, Space or Enter.');
+          return;
+        }
+        const low=a.cue-a.window,high=a.cue+a.window;
+        const ms=charge?(s.heldSince===null?0:now-s.heldSince):now-s.stageStart;
+        const hit=(!charge||s.heldSince!==null)&&ms>=low&&ms<=high;
+        pad.classList.toggle('hit',hit);
+        text($('rule'),(charge?'CHARGE':'TAP')+' / '+a.title);
+        text($('pad-label'),charge?(hit?'Release now':'Hold and release'):(hit?'Tap now':'Watch the lamp'));
+        text($('instruction'),charge?'Hold, then release inside the marked band.':'Press when the lamp lights up.');
+        if(charge){
+          const max=high+a.window;
+          $('progress').max=max;$('progress').value=Math.min(max,Math.max(0,ms));
+          $('band').style.left=(100*low/max)+'%';$('band').style.right=(100*(max-high)/max)+'%';
+          text($('window-text'),'Release band: '+low+'–'+high+' ms');
+        }
+      }
+      E.bind(pad,engine,s=>render(s,performance.now()));
+      $('start').addEventListener('click',()=>{text($('result'),'Your last action will appear here.');delete $('result').dataset.outcome;render(engine.start(performance.now()),performance.now());pad.focus();});
+      function frame(){const t=performance.now();render(engine.step(t),t);requestAnimationFrame(frame);}
+      requestAnimationFrame(frame);
+    }
+    return Object.freeze({limits,validate,create,bind,exportHTML});
+  }
+  const api=factory();
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  else root.SequenceEngine=api;
+})(typeof globalThis!=='undefined'?globalThis:this);
+</script>
+<script>(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const examples = [{"title":"Floodgate Signals","stages":[{"id":"signal","kind":"tap","title":"Tap on the pilot signal","cue":800,"window":105,"onHit":{"type":"stage","id":"pressure"},"onMiss":{"type":"stage","id":"backup"}},{"id":"pressure","kind":"charge","title":"Hold and release to open the main gate","cue":1450,"window":105,"onHit":{"type":"end","label":"Main gate open · convoy through"},"onMiss":{"type":"stage","id":"backup"}},{"id":"backup","kind":"tap","title":"Wait for the slow backup beacon","cue":1500,"window":200,"onHit":{"type":"stage","id":"sluice"},"onMiss":{"type":"end","label":"Signal lost · convoy waits"}},{"id":"sluice","kind":"charge","title":"Hold briefly to open the side sluice","cue":450,"window":145,"onHit":{"type":"stage","id":"clearance"},"onMiss":{"type":"end","label":"Sluice shut · convoy waits"}},{"id":"clearance","kind":"tap","title":"Tap to confirm the last boat is clear","cue":650,"window":125,"onHit":{"type":"end","label":"Side channel clear · convoy through"},"onMiss":{"type":"end","label":"No clearance · convoy waits"}}]},{"title":"Canal Crossing","stages":[{"kind":"tap","title":"Catch the near ferry","cue":650,"window":175},{"kind":"tap","title":"Catch the quick return","cue":475,"window":125},{"kind":"tap","title":"Wait for the wide lock","cue":1450,"window":140},{"kind":"tap","title":"Catch the narrow last ferry","cue":525,"window":85}]},{"title":"Counterprint","stages":[{"kind":"charge","title":"Proof a pale impression","cue":500,"window":165},{"kind":"charge","title":"Press the broad ink block","cue":1500,"window":145},{"kind":"charge","title":"Release on the fine line","cue":650,"window":85},{"kind":"charge","title":"Hold then lift the final print","cue":1650,"window":90}]},{"title":"Moonlight Signal","stages":[{"kind":"tap","title":"Tap at first contact","cue":700,"window":155},{"kind":"charge","title":"Hold and release a long reply","cue":1300,"window":155},{"kind":"tap","title":"Wait for the delayed return","cue":1600,"window":115},{"kind":"charge","title":"Hold and release a short echo","cue":450,"window":85},{"kind":"tap","title":"Tap to confirm reception","cue":600,"window":85}]}];
+  const E = globalThis.SequenceEngine;
+  const maxStages = E?.limits?.stages ?? 12;
+  const msg = (text, error = false) => {
+    $('status').textContent = text;
+    $('status').dataset.error = String(error);
+  };
+  const settings = () => $('stage-settings');
+  const el = (tag, txt) => {
+    const node = document.createElement(tag);
+    if (txt != null) node.textContent = txt;
+    return node;
+  };
+  const fresh = () => ({title:'Untitled sequence',stages:[]});
+  let recipe = fresh(), selected = -1, rev = 0, previewRev = -1;
+  const defaultRoute = () => ({type:'next'});
+  function nextID(stages){
+    const used=new Set(stages.flatMap(s=>[s.id,s.onHit?.id,s.onMiss?.id]));
+    let i=1;
+    while(used.has('s'+i))i++;
+    return 's'+i;
+  }
+  function withRoutes(newDraft){
+    const draft=clone(newDraft);
+    for(const s of draft.stages){
+      s.id??=nextID(draft.stages);
+      s.onHit??=defaultRoute();s.onMiss??=defaultRoute();
+    }
+    return draft;
+  }
+  const addStage = () => ({
+    id:nextID(recipe.stages),onHit:defaultRoute(),onMiss:defaultRoute(),
+    title:'Stage ' + (recipe.stages.length+1),
+    kind:recipe.stages.length===1?'charge':'tap', cue:900, window:140
+  });
+  const clone = src => JSON.parse(JSON.stringify(src));
+  const draftKey = 'one-button-studio.branching-draft.v1';
+  function storageMessage(text){$('draft-status').textContent=text;}
+  function keepDraft(){
+    try{
+      globalThis.localStorage.setItem(draftKey,JSON.stringify({recipe,selected}));
+      storageMessage('Draft saved in this browser. Save editable recipe to move it elsewhere.');
+    }catch{
+      storageMessage('This browser will not save the draft on reload. Save editable recipe first.');
+    }
+  }
+  function recoverDraft(){
+    try{
+      const raw=globalThis.localStorage.getItem(draftKey);
+      if(!raw)return null;
+      const x=JSON.parse(raw),r=x.recipe,idx=x.selected;
+      if(!r || typeof r.title!=='string'||r.title.length>72||
+         !Array.isArray(r.stages)||r.stages.length>maxStages||
+         !r.stages.every(s=>s && typeof s.title==='string'&&s.title.length<=72&&
+             ['tap','charge'].includes(s.kind)&&typeof s.id==='string'&&
+             [s.onHit,s.onMiss].every(x=>x&&(['next','stage','end'].includes(x.type))&&
+               (x.type==='next'||(x.type==='stage'&&typeof x.id==='string')||(x.type==='end'&&typeof x.label==='string')))&&[s.cue,s.window].every(n=>n===null||Number.isFinite(n))) ||
+         !Number.isInteger(idx)||idx< -1||idx>=r.stages.length||(idx<0&&r.stages.length>0))return null;
+      return x;
+    }catch{
+      storageMessage('This browser will not save the draft on reload. Save editable recipe first.');
+      return null;
+    }
+  }
+  function ready(){
+    const has = recipe.stages.length>0;
+    $('preview').disabled = $('export').disabled = $('save').disabled = !has || !E;
+    $('add').disabled = recipe.stages.length >= maxStages;
+  }
+  function changed(persist=true){
+    ++rev;
+    if(persist)keepDraft();
+    ready();renderMap();
+    if (previewRev >= 0) msg('Draft changed. Choose Play sequence to try the new order or settings.');
+    else msg('');
+  }
+  function action(txt, name, fn){
+    const b=el('button',txt);
+    b.type='button';
+    if(name)b.setAttribute('aria-label',name);
+    b.addEventListener('click',fn);
+    return b;
+  }
+  function stageName(s,i){return s.title.trim() || 'Stage '+(i+1);}
+  function summarize(s){return (s.kind==='tap'?'Tap':'Hold + release')+' · '+(Number.isFinite(s.cue)?s.cue+' ms':'set timing');}
+  function select(i, field=false){
+    selected=i;keepDraft();render();
+    if(field) $('stage-title').focus();
+    else $('row-select-'+i)?.focus();
+  }
+  function move(i,d){
+    const j=i+d;if(j<0||j>=recipe.stages.length)return;
+    [recipe.stages[i],recipe.stages[j]]=[recipe.stages[j],recipe.stages[i]];
+    selected=j;changed();render();$('row-select-'+j)?.focus();
+  }
+  function remove(i){
+    recipe.stages.splice(i,1);selected=Math.min(i,recipe.stages.length-1);
+    changed();render();
+    (selected<0 ? $('add') : $('row-select-'+selected))?.focus();
+  }
+  function routeText(s,i,kind){
+    const rule=s[kind]??defaultRoute();
+    if(rule.type==='end')return {text:'End: '+(rule.label.trim()||'(name this ending)'),broken:!rule.label.trim()};
+    if(rule.type==='next'){
+      const next=recipe.stages[i+1];
+      return {text:next?'Next: '+stageName(next,i+1):'Finish sequence',broken:false};
+    }
+    const j=recipe.stages.findIndex(x=>x.id===rule.id);
+    if(j<0)return {text:'Missing stage ('+rule.id+'). Choose a new destination.',broken:true};
+    if(j<=i)return {text:'Not later: '+stageName(recipe.stages[j],j)+'. Move it later or choose a new destination.',broken:true};
+    return {text:'Go to '+(j+1)+'. '+stageName(recipe.stages[j],j),broken:false};
+  }
+  function renderMap(){
+    const map=$('story-map');map.replaceChildren();
+    let broken=0,branches=0;
+    recipe.stages.forEach((s,i)=>{
+      const row=el('li'), label=el('span',(i+1)+'. '+stageName(s,i));label.className='route-stage';row.append(label);
+      for(const [key,label] of [['onHit','On hit'],['onMiss','On miss']]){
+        const r=routeText(s,i,key),n=el('span',label+': '+r.text);
+        if(r.broken){broken++;n.dataset.broken='true';}
+        row.append(n);if(s[key]?.type!=='next')branches++;
+      }
+      map.append(row);
+    });
+    $('map-summary').textContent=branches?'Story map · '+branches+' custom '+(branches===1?'route':'routes'):'Story map · linear sequence';
+    $('route-problem').textContent=broken?'Fix '+broken+' broken '+(broken===1?'route':'routes')+' before playing or exporting.':'';
+  }
+  function render(){
+    const rows=$('stages');rows.replaceChildren();
+    recipe.stages.forEach((s,i)=>{
+      const row=el('li'), name=stageName(s,i);
+      const label=action(null,null,()=>select(i));
+      const title=el('span',(i+1)+'. '+name);title.id='row-title-'+i;
+      const rule=el('span',summarize(s));rule.id='row-rule-'+i;rule.className='row-rule';label.append(title,rule);
+      label.id='row-select-'+i;label.className='grow';
+      label.setAttribute('aria-pressed',String(i===selected));
+      const up=action('↑','Move '+name+' earlier',()=>move(i,-1));
+      const dn=action('↓','Move '+name+' later',()=>move(i,1));
+      const del=action('×','Delete '+name,()=>remove(i));
+      up.id='row-up-'+i;dn.id='row-down-'+i;del.id='row-delete-'+i;
+      up.disabled=i===0;dn.disabled=i===recipe.stages.length-1;
+      row.append(label,up,dn,del);rows.append(row);
+    });
+    $('empty').hidden=recipe.stages.length!==0;
+    settings().hidden=selected<0;
+    const fields=$('fields');fields.replaceChildren();
+    if(selected<0)return;
+    const s=recipe.stages[selected];
+    $('stage-heading').textContent='Stage '+(selected+1)+' settings';
+    const add=(id,label,kind,v,cb,options={})=>{
+      const group=el('label'), field=el(kind==='select'?'select':'input');
+      if(options.wide)group.className='wide';
+      field.id=id;group.append(el('span',label));group.append(field);fields.append(group);
+      if(kind==='select'){
+        for(const [key,title] of options.choices){
+          const option=el('option',title);option.value=key;field.append(option);
+        }
+      }else field.type=kind;
+      if(kind==='number'){field.min=options.min??'40';field.max=options.max;field.step='1';}
+      if(kind==='text')field.maxLength=72;
+      field.value=kind==='number'&&(v===null||!Number.isFinite(v))?'':String(v);
+      field.addEventListener(kind==='select'?'change':'input',()=>cb(field.value));
+    };
+    add('stage-title','Stage title','text',s.title,v=>{
+      s.title=v;const name=stageName(s,selected);$('row-title-'+selected).textContent=(selected+1)+'. '+name;
+      $('row-up-'+selected).setAttribute('aria-label','Move '+name+' earlier');
+      $('row-down-'+selected).setAttribute('aria-label','Move '+name+' later');
+      $('row-delete-'+selected).setAttribute('aria-label','Delete '+name);changed();
+    },{wide:true});
+    add('stage-kind','Objective','select',s.kind,v=>{
+      s.kind=v;changed();render();$('stage-kind').focus();
+    },{wide:true,choices:[['tap','Tap on the cue'],['charge','Hold, then release in the band']]});
+    const timing=s.kind==='charge'?'Target hold (ms)':'Cue after stage starts (ms)';
+    const figure=el('div'), track=el('div'), band=el('span'), mark=el('span'), text=el('output');
+    figure.className='wide timing';track.className='timing-track';band.className='timing-band';mark.className='timing-mark';
+    track.setAttribute('aria-hidden','true');text.className='timing-label';text.id='stage-band-label';
+    track.append(band,mark);figure.append(text,track);
+    function graph() {
+      const c=s.cue,w=s.window;
+      const valid=Number.isInteger(c)&&c>=300&&c<=3000&&Number.isInteger(w)&&w>=40&&w<=450&&w<c;
+      track.hidden=!valid;
+      if(!valid){text.textContent='Set a valid cue and tolerance to see the band.';return;}
+      const axis=Math.ceil((c+w+150)/250)*250;
+      band.style.left=(100*(c-w)/axis)+'%';band.style.width=(200*w/axis)+'%';mark.style.left=(100*c/axis)+'%';
+      text.textContent=(s.kind==='tap'?'Press':'Release')+' '+(c-w)+'–'+(c+w)+' ms · target '+c+' ms';
+    }
+    add('stage-cue',timing,'number',s.cue,v=>{s.cue=v===''?NaN:Number(v);$('row-rule-'+selected).textContent=summarize(s);graph();changed();},{min:'300',max:'3000'});
+    add('stage-window','Timing tolerance ± (ms)','number',s.window,v=>{s.window=v===''?NaN:Number(v);graph();changed();},{min:'40',max:'450'});
+    fields.append(figure);graph();
+    const routesHead=el('h3','After this stage');routesHead.className='wide';fields.append(routesHead);
+    for(const [key,label] of [['onHit','On hit'],['onMiss','On miss']]){
+      const rule=s[key]??defaultRoute(),opts=[['next','Next stage'],['end','Finish with an ending']];
+      for(let j=selected+1;j<recipe.stages.length;j++){
+        const t=recipe.stages[j];opts.push(['stage:'+t.id,'Go to '+(j+1)+'. '+stageName(t,j)]);
+      }
+      const value=rule.type==='stage'?'stage:'+rule.id:rule.type;
+      if(!opts.some(([x])=>x===value))opts.push([value,'Broken destination: '+routeText(s,selected,key).text]);
+      add(key,label,'select',value,v=>{
+        s[key]=v==='next'?defaultRoute():v==='end'?{type:'end',label:'Ending'}:{type:'stage',id:v.slice(6)};
+        changed();render();$(key).focus();
+      },{choices:opts});
+      if(rule.type==='end')add(key+'-ending',label+' ending title','text',rule.label,v=>{s[key].label=v;changed();});
+    }
+
+  }
+  function startDraft(next,persist=true,index=next.stages.length?0:-1){
+    recipe=withRoutes(next);selected=index;
+    $('title').value=recipe.title;
+    $('player').hidden=true;$('player').removeAttribute('srcdoc');
+    $('no-preview').hidden=false;previewRev=-1;
+    changed(persist);render();
+  }
+  function compiled(){
+    if(!E)throw new Error('Missing SequenceEngine. Build the portable editor first.');
+    return E.exportHTML(E.validate(recipe));
+  }
+  $('title').addEventListener('input',e=>{recipe.title=e.target.value;changed();});
+  $('blank').addEventListener('click',()=>{
+    $('example').value='';startDraft(fresh());$('add').focus();
+  });
+  $('add').addEventListener('click',()=>{
+    if(recipe.stages.length>=maxStages)return;
+    recipe.stages.push(addStage());select(recipe.stages.length-1,true);changed();
+  });
+  examples.forEach((r,i)=>{
+    const o=el('option',r.title);o.value=String(i);$('example').append(o);
+  });
+  $('example').addEventListener('change',e=>{
+    const i=e.target.value;if(i==='')return;
+    startDraft(examples[Number(i)]);
+    msg('Loaded '+recipe.title+'. You can change any stage.');
+  });
+  $('preview').addEventListener('click',()=>{
+    try{
+      const html=compiled();
+      $('player').srcdoc=html;$('player').hidden=false;$('no-preview').hidden=true;
+      previewRev=rev;
+      msg('Preview ready. Focus the player, then start the sequence.');
+      $('player').focus();
+    }catch(err){msg(err.message,true);}
+  });
+  function download(content, type, suffix){
+    const link=el('a');
+    const name = recipe.title.toLowerCase().normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'one-button-game';
+    const url=URL.createObjectURL(new Blob([content],{type}));
+    link.download=name+suffix;link.href=url;
+    document.body.append(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+    return link.download;
+  }
+  $('export').addEventListener('click',()=>{
+    try{
+      const name=download(compiled(),'text/html;charset=utf-8','.html');
+      msg('Saved '+name+'. Open it directly in a browser to play.');
+    }catch(err){msg(err.message,true);}
+  });
+  $('save').addEventListener('click',()=>{
+    try{
+      const name=download(JSON.stringify(E.validate(recipe),null,2)+'\n','application/json','.json');
+      msg('Saved '+name+'. Use Open recipe to edit it later.');
+    }catch(err){msg(err.message,true);}
+  });
+  $('open').addEventListener('click',()=>$('recipe-file').click());
+  $('recipe-file').addEventListener('change',async e=>{
+    const f=e.target.files?.[0];
+    e.target.value='';
+    if(!f)return;
+    if(!f.name.toLowerCase().endsWith('.json') || f.size>16384){
+      msg('Choose an editable recipe JSON (under 16 KB). Open playable HTML directly in a browser.',true);return;
+    }
+    try{
+      const x=E.validate(JSON.parse(await f.text()));
+      $('example').value='';startDraft(x);
+      msg('Loaded '+recipe.title+'. You can change any stage.');
+      $('row-select-0')?.focus();
+    }catch(err){msg('Recipe could not open: '+err.message,true);}
+  });
+  const demo=examples.findIndex(r=>r.stages.some(s=>s.onHit?.type!==undefined || s.onMiss?.type!==undefined));
+  const start=demo<0 ? 0 : demo;
+  const recovered=recoverDraft();
+  if(recovered){
+    startDraft(recovered.recipe,false,recovered.selected);
+    storageMessage('Draft restored from this browser. Save editable recipe to move it elsewhere.');
+  }else{
+    startDraft(examples.length ? examples[start] : fresh(),false);
+    if(examples.length)$('example').value=String(start);
+  }
+  if(!E)msg('Build the portable editor to include its player.',true);
+})();
+</script>
+</html>
